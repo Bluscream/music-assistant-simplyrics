@@ -1,0 +1,14 @@
+{
+  "type": "metadata",
+  "domain": "simplyrics",
+  "stage": "stable",
+  "name": "SimpLyrics",
+  "description": "Fetches track lyrics from SimpMusic (simplyrics) API using Video ID or fallback search.",
+  "codeowners": ["@bluscream"],
+  "requirements": [
+    "ytmusicapi==1.12.1"
+  ],
+  "multi_instance": false,
+  "allow_disable": true,
+  "icon": "mdi-music-note"
+}
