@@ -31,9 +31,11 @@ class SimpLyricsProvider(MetadataProvider):
         video_id = None
         if hasattr(track, "provider_mappings"):
             for pm in track.provider_mappings:
-                if pm.provider_domain in ("ytmusic", "youtube"):
-                    video_id = pm.item_id
-                    break
+                if pm.provider_domain in ("ytmusic", "youtube", "ytmusic_free") or "ytmusic" in pm.provider_domain or "youtube" in pm.provider_domain:
+                    raw_id = str(pm.item_id or "")
+                    video_id = raw_id.split("@")[0] if "@" in raw_id else raw_id
+                    if video_id:
+                        break
 
         artist_name = track.artists[0].name if track.artists else None
 

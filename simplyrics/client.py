@@ -28,6 +28,7 @@ class SimpLyricsClient:
         self.mass = mass
         self.config = config
         self._ytm: ytmusicapi.YTMusic | None = None
+        self._lyrics_cache: dict[str, str | None] = {}
 
     def get_ytm(self) -> ytmusicapi.YTMusic:
         """Get or initialize ytmusicapi client."""
@@ -49,8 +50,18 @@ class SimpLyricsClient:
 
         return await asyncio.to_thread(_search)
 
+    def _cache_set(self, video_id: str, result: str | None) -> str | None:
+        if len(self._lyrics_cache) > 1000:
+            for _ in range(100):
+                self._lyrics_cache.pop(next(iter(self._lyrics_cache)), None)
+        self._lyrics_cache[video_id] = result
+        return result
+
     async def fetch_lyrics(self, video_id: str) -> str | None:
-        """Retrieve lyrics from SimpLyrics API."""
+        """Retrieve lyrics from SimpLyrics API with in-memory caching."""
+        if video_id in self._lyrics_cache:
+            return self._lyrics_cache[video_id]
+
         api_url = self.config.get_value(CONF_API_URL, "https://api-lyrics.simpmusic.org/v1").rstrip("/")
         min_vote = self.config.get_value(CONF_MIN_VOTE, 0)
         preferred_langs_str = self.config.get_value(CONF_PREFERRED_LANGS, "")
@@ -59,37 +70,37 @@ class SimpLyricsClient:
 
         # 1. Attempt to fetch translated lyrics first if requested
         if preferred_langs:
-            for lang in preferred_langs:
-                translated_url = f"{api_url}/translated/{video_id}/{lang}"
-                try:
-                    LOGGER.debug("Trying translated lyrics for %s in %s", video_id, lang)
-                    async with self.mass.http_session.get(translated_url) as resp:
-                        if resp.status == 200:
-                            result = await resp.json()
-                            if result.get("success") and result.get("data"):
-                                data = result["data"]
-                                vote = data.get("vote", 0)
-                                if vote >= min_vote:
-                                    translated_lyrics = data.get("translatedLyric")
-                                    if translated_lyrics:
-                                        LOGGER.info("Found translated lyrics for %s (%s)", video_id, lang)
-                                        return translated_lyrics
-                except Exception as e:
-                    LOGGER.warning("Error fetching translated lyrics for %s: %s", lang, e)
+            try:
+                trans_url = f"{api_url}/lyrics/{video_id}/translations"
+                LOGGER.debug("Checking translated lyrics: %s", trans_url)
+                async with self.mass.http_session.get(trans_url) as resp:
+                    if resp.status == 200:
+                        trans_data = await resp.json()
+                        if trans_data.get("success") and trans_data.get("data"):
+                            for lang in preferred_langs:
+                                for item in trans_data["data"]:
+                                    if item.get("language", "").lower() == lang.lower():
+                                        synced = item.get("syncedLyrics")
+                                        if synced:
+                                            return self._cache_set(video_id, synced)
+                                        if fallback_plain and item.get("plainLyric"):
+                                            return self._cache_set(video_id, item.get("plainLyric"))
+            except Exception as e:
+                LOGGER.debug("Error checking translations for %s: %s", video_id, e)
 
-        # 2. Fetch standard lyrics
-        url = f"{api_url}/{video_id}"
+        # 2. Standard lyrics lookup
         try:
+            url = f"{api_url}/lyrics/{video_id}"
             LOGGER.debug("Fetching SimpLyrics for video: %s", video_id)
             async with self.mass.http_session.get(url) as resp:
                 if resp.status != 200:
                     LOGGER.warning("SimpLyrics API returned HTTP %s for video ID %s", resp.status, video_id)
-                    return None
+                    return self._cache_set(video_id, None)
 
                 result = await resp.json()
                 if not result.get("success") or not result.get("data"):
                     LOGGER.debug("No lyrics payload found in SimpLyrics response.")
-                    return None
+                    return self._cache_set(video_id, None)
 
                 candidates = [
                     item for item in result["data"]
@@ -98,21 +109,21 @@ class SimpLyricsClient:
 
                 if not candidates:
                     LOGGER.debug("No lyrics candidates met the minimum upvote threshold.")
-                    return None
+                    return self._cache_set(video_id, None)
 
                 candidates.sort(key=lambda x: x.get("vote", 0), reverse=True)
                 best = candidates[0]
 
                 synced = best.get("syncedLyrics")
                 if synced:
-                    return synced
+                    return self._cache_set(video_id, synced)
 
                 if fallback_plain:
                     plain = best.get("plainLyric")
                     if plain:
-                        return plain
+                        return self._cache_set(video_id, plain)
 
         except Exception as e:
             LOGGER.warning("Error fetching SimpLyrics: %s", e)
 
-        return None
+        return self._cache_set(video_id, None)
