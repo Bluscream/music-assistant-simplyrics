@@ -2,16 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-from music_assistant_models.media_items import MediaItemMetadata, Track
 from music_assistant.models.metadata_provider import MetadataProvider
+from music_assistant_models.media_items import MediaItemMetadata, Track
 
 from .client import SimpLyricsClient
 from .config import CONF_ENABLE_SEARCH
-
-if TYPE_CHECKING:
-    pass
 
 
 class SimpLyricsProvider(MetadataProvider):
