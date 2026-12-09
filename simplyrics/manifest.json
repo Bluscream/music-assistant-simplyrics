@@ -6,7 +6,7 @@
   "description": "Fetches track lyrics from SimpMusic (simplyrics) API using Video ID or fallback search.",
   "codeowners": ["@bluscream"],
   "requirements": [
-    "ytmusicapi==1.12.1"
+    "ytmusicapi==1.12.4"
   ],
   "multi_instance": false,
   "allow_disable": true,
