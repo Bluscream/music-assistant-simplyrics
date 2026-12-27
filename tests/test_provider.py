@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -37,7 +37,7 @@ async def test_music_assistant_applies_saved_options(provider: SimpLyricsProvide
 
 
 def test_pick_lyrics() -> None:
-    items = [
+    items: list[dict[str, Any]] = [
         {"plainLyric": "plain", "vote": 9},
         {"syncedLyrics": "[00:01.00]low", "vote": None},
         {"syncedLyrics": "[00:01.00]best", "vote": 4, "durationSeconds": 201},
@@ -109,7 +109,12 @@ async def test_search_only_accepts_the_same_recording(
     local = track(None, "filesystem_local")
     assert await provider.get_track_metadata(local) is None
     config_values["enable_search"] = True
-    song = {"title": "Song", "artists": [{"name": "Artist"}], "duration_seconds": 200, "videoId": "right"}
+    song: dict[str, Any] = {
+        "title": "Song",
+        "artists": [{"name": "Artist"}],
+        "duration_seconds": 200,
+        "videoId": "right",
+    }
     search = MagicMock(return_value=[{**song, "duration_seconds": 230, "videoId": "wrong"}, song])
     monkeypatch.setattr("simplyrics.provider.ytmusicapi.YTMusic", lambda: MagicMock(search=search))
     http_get.return_value = Reply(body={"data": [{"syncedLyrics": LRC}]})
