@@ -1,7 +1,4 @@
-"""
-The SimpLyrics Metadata provider for Music Assistant.
-Retrieves lyrics from the SimpMusic (simplyrics) API.
-"""
+"""SimpLyrics metadata provider for Music Assistant: lyrics from the SimpMusic API."""
 
 from __future__ import annotations
 
@@ -9,7 +6,6 @@ from typing import TYPE_CHECKING
 
 from music_assistant_models.enums import ProviderFeature
 
-from .config import get_config_entries as get_config_entries
 from .provider import SimpLyricsProvider
 
 if TYPE_CHECKING:
@@ -24,8 +20,6 @@ SUPPORTED_FEATURES = {
 }
 
 
-async def setup(
-    mass: MusicAssistant, manifest: ProviderManifest, config: ProviderConfig
-) -> ProviderInstanceType:
+async def setup(mass: MusicAssistant, manifest: ProviderManifest, config: ProviderConfig) -> ProviderInstanceType:
     """Initialize provider(instance) with given configuration."""
     return SimpLyricsProvider(mass, manifest, config, SUPPORTED_FEATURES)

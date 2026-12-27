@@ -2,15 +2,23 @@
 
 A custom metadata provider plugin for [Music Assistant](https://github.com/music-assistant/server) that retrieves track lyrics from the SimpMusic (simplyrics) API using YouTube Video IDs or fallback search.
 
+> [!WARNING]
+> The official SimpMusic API only answers SimpMusic's own apps (HTTP 403 for everybody else, as of December 2026).
+> The provider then stops with an error instead of asking for every track. It is only useful with an API
+> address that accepts you. [YouTube Lyrics](https://github.com/Bluscream/music-assistant-youtube-lyrics)
+> covers the same songs.
+
 ## Features
 
 - **Synced Lyrics:** Fetches synced lyrics from the SimpMusic API using the track's YouTube/YTMusic video ID.
-- **YouTube Music Search:** Option to search YouTube Music to fetch video IDs if the track does not come with a native provider mapping.
+- **YouTube Music Search:** Option to search YouTube Music to fetch video IDs if the track does not come from YouTube. Only the same recording is accepted: title, artist, version and length must match.
 - **Translated Lyrics:** Prioritized support for translated lyrics using a comma-separated list of preferred language codes.
 - **Quality Filter:** Filter lyrics candidates by minimum upvote score to ensure high-quality results.
 - **Plain Fallback:** Option to fall back to plain (unsynced) lyrics if synced lyrics are not available.
 
 ---
+
+Requires Music Assistant 2.11 or newer.
 
 ## Installation
 
@@ -53,10 +61,6 @@ if [ -n "${PROVIDERS_DIR}" ]; then
         done
     fi
 
-    # Install dependencies if simplyrics is present
-    if [ -d "${PROVIDERS_DIR}/simplyrics" ]; then
-        /app/venv/bin/uv pip install ytmusicapi
-    fi
 fi
 
 # Run the original entrypoint logic
@@ -92,6 +96,12 @@ Once installed and activated in **Music Assistant -> Settings -> Integration / P
 5. **Fallback to Plain Lyrics:** Toggle whether to return plain/unsynced lyrics if synced lyrics are not available. Default is `true`.
 
 ---
+
+## Development
+
+`ruff format --check .`, `ruff check .`, `mypy` and `pytest`, in a virtualenv with Music Assistant 2.11
+(see the [Guest Player README](https://github.com/Bluscream/music-assistant-guest-player#development-tests-and-lint)
+for how to create one) plus the packages from `requirements-dev.txt` and `simplyrics/manifest.json`.
 
 ## Support Disclaimer
 
