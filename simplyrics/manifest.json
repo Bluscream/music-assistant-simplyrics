@@ -8,7 +8,7 @@
     "@bluscream"
   ],
   "requirements": [
-    "ytmusicapi==1.12.3"
+    "ytmusicapi==1.12.5"
   ],
   "multi_instance": false,
   "allow_disable": true,
